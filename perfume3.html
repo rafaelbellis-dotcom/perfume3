@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minha Coleção de Perfumes</title>
+    <!-- Leitor de Planilhas CSV (PapaParse) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <style>
+        :root {
+            --primary: #1e293b;
+            --accent: #0f766e;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #334155;
+            --border: #e2e8f0;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 16px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 16px 0;
+        }
+        h1 {
+            font-size: 1.6rem;
+            color: var(--primary);
+            margin-bottom: 6px;
+        }
+        .subtitle {
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            outline: none;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        input[type="text"]:focus {
+            border-color: var(--accent);
+        }
+        .filters {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding-bottom: 6px;
+        }
+        select {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: white;
+            font-size: 0.85rem;
+            color: var(--text);
+            outline: none;
+            flex-grow: 1;
+            min-width: 200px;
+        }
+        .stats {
+            font-size: 0.9rem;
+            color: #64748b;
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 12px;
+        }
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .card-header {
+            margin-bottom: 6px;
+        }
+        .brand {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--accent);
+            font-weight: 700;
+        }
+        .perfume-name {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-top: 2px;
+        }
+        .ref {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-bottom: 10px;
+            font-style: italic;
+        }
+        .tag {
+            display: inline-block;
+            background: #e0f2fe;
+            color: #0369a1;
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+        .meta-group {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: #64748b;
+            margin-bottom: 10px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--border);
+        }
+        .action-buttons {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .btn-action {
+            flex: 1;
+            min-width: 30%;
+            text-align: center;
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            border: none;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #0f172a;
+        }
+        .btn-secondary {
+            background: #f1f5f9;
+            color: var(--primary);
+            border: 1px solid var(--border);
+        }
+        .btn-secondary:hover {
+            background: #e2e8f0;
+        }
+        .notes-section {
+            display: none; 
+            font-size: 0.8rem;
+            margin-top: 10px;
+            margin-bottom: 4px;
+            line-height: 1.4;
+            background: #fafafa;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #f1f5f9;
+        }
+        .notes-group {
+            text-align: center;
+            margin-bottom: 16px;
+        }
+        .notes-group:last-child {
+            margin-bottom: 0;
+        }
+        .notes-title {
+            font-weight: 700;
+            color: var(--accent);
+            text-transform: uppercase;
+            font-size: 0.7rem;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+        .notes-content {
+            color: #475569;
+        }
+
+        /* Botões Flutuantes (Comparar e Limpar) */
+        #compareBtnContainer {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+            display: none;
+            gap: 10px;
+            align-items: center;
+        }
+        .btn-clear-float {
+            background: #ef4444;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 30px;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: transform 0.2s;
+        }
+        .btn-clear-float:hover {
+            transform: scale(1.05);
+            background: #dc2626;
+        }
+        .btn-compare-float {
+            background: var(--accent);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: transform 0.2s;
+        }
+        .btn-compare-float:hover {
+            transform: scale(1.05);
+            background: #0d9488;
+        }
+        .compare-badge {
+            background: white;
+            color: var(--accent);
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(2px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 1100px;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+        }
+        .modal-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-header h2 {
+            font-size: 1.2rem;
+            color: var(--primary);
+        }
+        .close-modal {
+            background: #f1f5f9;
+            border: none;
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: pointer;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .close-modal:hover {
+            background: #e2e8f0;
+        }
+        .compare-grid-modal {
+            display: flex;
+            gap: 16px;
+            overflow-x: auto;
+            padding: 20px;
+            flex-grow: 1;
+            scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch;
+        }
+        .compare-col {
+            width: 280px; 
+            flex: 0 0 280px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            background: #fafafa;
+            scroll-snap-align: start;
+            word-break: break-word;
+        }
+        .compare-col hr {
+            border: 0;
+            border-top: 1px dashed #cbd5e1;
+            margin: 16px 0;
+        }
+
+        @media (max-width: 768px) {
+            .filters { flex-direction: column; }
+            select { width: 100%; }
+            .modal-overlay { padding: 10px; }
+            .modal-content { height: 95vh; max-height: 95vh; }
+            .modal-header { padding: 12px 14px; }
+            .modal-header h2 { font-size: 1rem; }
+            .compare-grid-modal { gap: 8px; padding: 10px; }
+            .compare-col { width: 47%; flex: 0 0 47%; padding: 10px; }
+            .compare-col .brand { font-size: 0.65rem; }
+            .compare-col .perfume-name { font-size: 0.9rem; margin-bottom: 4px; }
+            .compare-col .ref { font-size: 0.7rem; margin-bottom: 6px; }
+            .compare-col .tag { font-size: 0.65rem; padding: 2px 4px; margin-bottom: 6px; }
+            .compare-col .meta-group-modal { font-size: 0.75rem; }
+            .compare-col hr { margin: 10px 0; }
+            .compare-col .notes-title { font-size: 0.65rem; }
+            .compare-col .notes-content { font-size: 0.75rem; }
+            #compareBtnContainer { bottom: 15px; right: 15px; gap: 8px; }
+            .btn-compare-float, .btn-clear-float { padding: 10px 16px; font-size: 0.9rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Coleção de Perfumes</h1>
+        <div class="subtitle">Catálogo Conectado em Tempo Real</div>
+    </header>
+
+    <div class="controls">
+        <input type="text" id="searchInput" placeholder="Pesquisar por perfume, marca, nota olfativa..." onkeyup="filterPerfumes()">
+        <div class="filters">
+            <select id="brandFilter" onchange="filterPerfumes()">
+                <option value="">Todas as Marcas</option>
+            </select>
+            <select id="sortBy" onchange="filterPerfumes()">
+                <option value="default">Ordenar por: Padrão (Sem ordem)</option>
+                <option value="nome_az">Ordenar por: Nome (A-Z)</option>
+                <option value="marca_az">Ordenar por: Marca (A-Z)</option>
+                <option value="fixacao_desc">Ordenar por: Fixação (Maior para Menor)</option>
+                <option value="fixacao_asc">Ordenar por: Fixação (Menor para Maior)</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- MENSAGENS IMPORTANTES APARECERÃO AQUI -->
+    <div class="stats" id="stats">Conectando à planilha do Google...</div>
+
+    <div class="grid" id="perfumeGrid"></div>
+
+    <div id="compareBtnContainer">
+        <button class="btn-clear-float" onclick="clearComparison()">Limpar</button>
+        <button class="btn-compare-float" onclick="openCompareModal()">
+            Comparar
+            <div class="compare-badge" id="compareCount">0</div>
+        </button>
+    </div>
+
+    <div class="modal-overlay" id="compareModal" onclick="closeModalOnOutsideClick(event)">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Comparação de Perfumes</h2>
+                <button class="close-modal" onclick="closeCompareModal()">×</button>
+            </div>
+            <div class="compare-grid-modal" id="compareGridModal"></div>
+        </div>
+    </div>
+
+    <script>
+        // O LINK ESTÁ 100% LIMPO E EXATAMENTE COMO VOCÊ ENVIOU
+        const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRND_erlyDSvuRt5Lj1j7_2kK2zKRijReWrNcIuCBvhD3niMChxWS2UTA4XprWU1wpd3JU-F7MGGlIw/pub?gid=0&single=true&output=csv';
+
+        let perfumes = [];
+        let selectedForComparison = new Set();
+
+        function loadDataFromSheet() {
+            Papa.parse(SHEET_CSV_URL, {
+                download: true,
+                header: true,
+                skipEmptyLines: true,
+                // Remove espaços em branco do início e fim do título das colunas
+                transformHeader: function(header) {
+                    return header.trim(); 
+                },
+                complete: function(results) {
+                    if (results.data.length === 0) {
+                        document.getElementById('stats').innerHTML = '<span style="color: #ef4444; font-weight: bold;">Atenção:</span> Conectou na planilha, mas ela parece estar vazia.';
+                        return;
+                    }
+
+                    // Verifica as colunas encontradas
+                    const colunasEncontradas = results.meta.fields.join(', ');
+
+                    perfumes = results.data.filter(p => p['Perfume'] || p['Marca']);
+                    
+                    // SISTEMA DIAGNÓSTICO: Se filtrou tudo e sobrou zero, as colunas estão com nomes diferentes!
+                    if (perfumes.length === 0) {
+                        document.getElementById('stats').innerHTML = `
+                            <span style="color: #ef4444; font-weight: bold;">Atenção: A planilha foi lida, mas os dados não carregaram.</span><br><br>
+                            O código precisa obrigatoriamente de colunas chamadas <b>Perfume</b> e <b>Marca</b>.<br>
+                            Aqui estão os nomes exatos das colunas que o sistema encontrou na sua planilha:<br>
+                            <i style="color: #0369a1;">${colunasEncontradas}</i><br><br>
+                            Por favor, confira na linha 1 da sua planilha do Google se os nomes estão corretos.
+                        `;
+                        return;
+                    }
+
+                    // Se deu tudo certo
+                    perfumes.forEach((p, idx) => {
+                        p['#'] = p['#'] ? parseInt(p['#']) : (idx + 1);
+                    });
+                    populateFilters();
+                    filterPerfumes();
+                },
+                error: function(err) {
+                    console.error('Erro ao ler a planilha:', err);
+                    document.getElementById('stats').innerHTML = '<span style="color: #ef4444; font-weight: bold;">Erro de conexão!</span> O link do Google Sheets foi bloqueado pelo seu navegador (possível erro de CORS) ou você está sem internet.';
+                }
+            });
+        }
+
+        function populateFilters() {
+            const brandSelect = document.getElementById('brandFilter');
+            brandSelect.innerHTML = '<option value="">Todas as Marcas</option>';
+            
+            const brands = [...new Set(perfumes.map(p => p['Marca']).filter(Boolean))].sort();
+            brands.forEach(b => {
+                const opt = document.createElement('option');
+                opt.value = b;
+                opt.textContent = b;
+                brandSelect.appendChild(opt);
+            });
+        }
+
+        function toggleNotes(id) {
+            const notesDiv = document.getElementById(`notes-${id}`);
+            if (notesDiv.style.display === 'block') {
+                notesDiv.style.display = 'none';
+            } else {
+                notesDiv.style.display = 'block';
+            }
+        }
+
+        function toggleCompare(id) {
+            if (selectedForComparison.has(id)) {
+                selectedForComparison.delete(id);
+            } else {
+                selectedForComparison.add(id);
+            }
+            updateCompareBtn();
+        }
+
+        function clearComparison() {
+            selectedForComparison.clear();
+            updateCompareBtn();
+            closeCompareModal();
+            const checkboxes = document.querySelectorAll('.card input[type="checkbox"]');
+            checkboxes.forEach(cb => cb.checked = false);
+        }
+
+        function updateCompareBtn() {
+            const btnContainer = document.getElementById('compareBtnContainer');
+            const countSpan = document.getElementById('compareCount');
+            if (selectedForComparison.size > 0) {
+                btnContainer.style.display = 'flex';
+                countSpan.textContent = selectedForComparison.size;
+            } else {
+                btnContainer.style.display = 'none';
+                closeCompareModal();
+            }
+        }
+
+        function openCompareModal() {
+            const modal = document.getElementById('compareModal');
+            const grid = document.getElementById('compareGridModal');
+            grid.innerHTML = '';
+
+            const selectedList = perfumes.filter(p => selectedForComparison.has(p['#']));
+            
+            selectedList.forEach(p => {
+                const col = document.createElement('div');
+                col.className = 'compare-col';
+                col.innerHTML = `
+                    <div class="brand">${p['Marca'] || ''}</div>
+                    <div class="perfume-name">${p['Perfume'] || ''}</div>
+                    <div class="ref">${p['Referência Original'] || ''}</div>
+                    <div class="tag">${p['Perfil Olfativo'] || ''}</div>
+                    
+                    <div class="meta-group-modal" style="color: #475569; margin-top: 10px;">
+                        <div><strong>Temp:</strong> ${p['Temperatura'] || ''}</div>
+                        <div><strong>Fixação:</strong> ${p['Fixação'] || ''}</div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="notes-group">
+                        <div class="notes-title">Notas de Topo</div>
+                        <div class="notes-content">${p['Notas de Topo'] || ''}</div>
+                    </div>
+                    <div class="notes-group">
+                        <div class="notes-title">Notas de Coração</div>
+                        <div class="notes-content">${p['Notas de Coração'] || ''}</div>
+                    </div>
+                    <div class="notes-group">
+                        <div class="notes-title">Notas de Base</div>
+                        <div class="notes-content">${p['Notas de Base'] || ''}</div>
+                    </div>
+                `;
+                grid.appendChild(col);
+            });
+
+            modal.style.display = 'flex';
+        }
+
+        function closeCompareModal() {
+            document.getElementById('compareModal').style.display = 'none';
+        }
+
+        function closeModalOnOutsideClick(event) {
+            const modal = document.getElementById('compareModal');
+            if (event.target === modal) {
+                closeCompareModal();
+            }
+        }
+
+        function getFixacaoScore(fixacaoText) {
+            if (!fixacaoText) return 0;
+            const text = fixacaoText.toLowerCase();
+            if (text.includes('ótima')) return 3;
+            if (text.includes('boa')) return 2;
+            if (text.includes('fraca')) return 1;
+            return 0;
+        }
+
+        function renderPerfumes(list) {
+            const grid = document.getElementById('perfumeGrid');
+            grid.innerHTML = '';
+            document.getElementById('stats').textContent = `Exibindo ${list.length} perfumes do Google Sheets`;
+
+            list.forEach(p => {
+                const isChecked = selectedForComparison.has(p['#']) ? 'checked' : '';
+                
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div>
+                        <div class="card-header">
+                            <div class="brand">${p['Marca'] || ''}</div>
+                            <div class="perfume-name">${p['Perfume'] || ''}</div>
+                        </div>
+                        <div class="ref">${p['Referência Original'] || ''}</div>
+                        <div><span class="tag">${p['Perfil Olfativo'] || ''}</span></div>
+                    </div>
+                    
+                    <div>
+                        <div class="meta-group">
+                            <span><strong>Temp:</strong> ${p['Temperatura'] || ''}</span>
+                            <span><strong>Fixação:</strong> ${p['Fixação'] || ''}</span>
+                        </div>
+                        
+                        <div class="action-buttons">
+                            <label class="btn-action btn-secondary" style="font-weight: normal; cursor: pointer;">
+                                <input type="checkbox" onchange="toggleCompare(${p['#']})" ${isChecked}>
+                                Comparar
+                            </label>
+                            <button class="btn-action btn-secondary" onclick="toggleNotes(${p['#']})">Pirâmide</button>
+                            <a href="${p['Link Fragrantica'] || '#'}" target="_blank" class="btn-action btn-primary">Fragrantica ↗</a>
+                        </div>
+
+                        <div class="notes-section" id="notes-${p['#']}">
+                            <div class="notes-group">
+                                <div class="notes-title">Notas de Topo</div>
+                                <div class="notes-content">${p['Notas de Topo'] || ''}</div>
+                            </div>
+                            <div class="notes-group">
+                                <div class="notes-title">Notas de Coração</div>
+                                <div class="notes-content">${p['Notas de Coração'] || ''}</div>
+                            </div>
+                            <div class="notes-group">
+                                <div class="notes-title">Notas de Base</div>
+                                <div class="notes-content">${p['Notas de Base'] || ''}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function filterPerfumes() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const selectedBrand = document.getElementById('brandFilter').value;
+            const sortBy = document.getElementById('sortBy').value;
+
+            let filtered = perfumes.filter(p => {
+                const textMatch = 
+                    (p['Perfume'] || '').toLowerCase().includes(query) ||
+                    (p['Marca'] || '').toLowerCase().includes(query) ||
+                    (p['Referência Original'] || '').toLowerCase().includes(query) ||
+                    (p['Perfil Olfativo'] || '').toLowerCase().includes(query) ||
+                    (p['Notas de Topo'] || '').toLowerCase().includes(query) ||
+                    (p['Notas de Coração'] || '').toLowerCase().includes(query) ||
+                    (p['Notas de Base'] || '').toLowerCase().includes(query);
+
+                const brandMatch = !selectedBrand || p['Marca'] === selectedBrand;
+
+                return textMatch && brandMatch;
+            });
+
+            filtered.sort((a, b) => {
+                if (sortBy === 'nome_az') {
+                    return (a['Perfume'] || '').localeCompare(b['Perfume'] || '');
+                } else if (sortBy === 'marca_az') {
+                    return (a['Marca'] || '').localeCompare(b['Marca'] || '') || (a['Perfume'] || '').localeCompare(b['Perfume'] || '');
+                } else if (sortBy === 'fixacao_desc') {
+                    return getFixacaoScore(b['Fixação']) - getFixacaoScore(a['Fixação']) || (a['Perfume'] || '').localeCompare(b['Perfume'] || '');
+                } else if (sortBy === 'fixacao_asc') {
+                    return getFixacaoScore(a['Fixação']) - getFixacaoScore(b['Fixação']) || (a['Perfume'] || '').localeCompare(b['Perfume'] || '');
+                }
+                return a['#'] - b['#'];
+            });
+
+            renderPerfumes(filtered);
+        }
+
+        window.onload = loadDataFromSheet;
+    </script>
+</body>
+</html>
